@@ -209,7 +209,7 @@ def run_ocrmypdf(input_path: Path, output_path: Path) -> tuple[int, str]:
                 binary,
                 "--skip-text",
                 "--optimize", "1",
-                "--output-type", "pdfa",
+                "--output-type", "pdf",
                 str(input_path),
                 str(output_path),
             ],
@@ -467,18 +467,35 @@ def main() -> None:
         render_install_help()
         return
 
+    if "uploader_key" not in st.session_state:
+        st.session_state.uploader_key = 0
+
     uploaded_files = st.file_uploader(
         "Upload PDF files",
         type=["pdf"],
         accept_multiple_files=True,
         help="Drag and drop one or more scanned PDF files.",
+        key=f"uploader_{st.session_state.uploader_key}",
     )
 
-    process_clicked = st.button(
+    has_state = bool(uploaded_files) or "results" in st.session_state
+    col_process, col_clear = st.columns([1, 1])
+    process_clicked = col_process.button(
         "Process Files",
         type="primary",
         disabled=not uploaded_files,
+        use_container_width=True,
     )
+    clear_clicked = col_clear.button(
+        "Clear",
+        disabled=not has_state,
+        use_container_width=True,
+    )
+
+    if clear_clicked:
+        st.session_state.uploader_key += 1
+        st.session_state.pop("results", None)
+        st.rerun()
 
     if process_clicked and uploaded_files:
         st.session_state.pop("results", None)
